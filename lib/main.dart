@@ -1,15 +1,14 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import 'screens/home_screen.dart';
-import 'screens/newsfeed_screen.dart';
-import 'screens/notification_screen.dart';
 import 'constants.dart';
+import 'screens/home_screen.dart';
+import 'screens/notification_screen.dart';
 
-void main() => runApp(const LaoFacebook());
+void main() => runApp(const HeelNoteApp());
 
-class LaoFacebook extends StatelessWidget {
-  const LaoFacebook({super.key});
+class HeelNoteApp extends StatelessWidget {
+  const HeelNoteApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -17,18 +16,29 @@ class LaoFacebook extends StatelessWidget {
       designSize: const Size(412, 715),
       minTextAdapt: true,
       splitScreenMode: true,
-      builder: (_, child) {
-        return MaterialApp(
-          debugShowCheckedModeBanner: false,
-          title: APP_NAME,
-          initialRoute: '/home',
-          routes: {
-            '/newsfeed': (context) => const NewsFeedScreen(),
-            '/home': (context) => const HomeScreen(),
-            '/Notification': (context) => const NotificationScreen(),
-          },
-        );
-      },
+      builder: (_, child) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: APP_NAME,
+        theme: ThemeData(
+          useMaterial3: true,
+          brightness: Brightness.dark,
+          scaffoldBackgroundColor: FB_PRIMARY,
+          appBarTheme: const AppBarTheme(
+            backgroundColor: FB_PRIMARY,
+            foregroundColor: FB_TEXT_PRIMARY,
+            elevation: 0,
+          ),
+          dividerColor: FB_SECONDARY,
+          colorScheme: ColorScheme.dark(
+            primary: FB_LIGHT_PRIMARY,
+            secondary: FB_DARK_PRIMARY,
+            surface: FB_SECONDARY,
+            onSurface: FB_TEXT_PRIMARY,
+          ),
+        ),
+        home: const HomeScreen(),
+        routes: {'/notifications': (context) => const NotificationScreen()},
+      ),
     );
   }
 }

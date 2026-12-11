@@ -1,11 +1,13 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
+
+import '../constants.dart';
 
 class CustomText extends StatelessWidget {
   const CustomText({
     super.key,
     required this.text,
     required this.fontSize,
-    required this.color,
+    this.color = FB_TEXT_PRIMARY,
     this.fontFamily = 'Frutiger',
     this.fontWeight = FontWeight.normal,
     this.textAlign = TextAlign.left,

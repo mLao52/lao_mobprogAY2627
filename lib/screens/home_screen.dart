@@ -1,34 +1,30 @@
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../constants.dart';
+import '../widgets/post_card.dart';
 import 'newsfeed_screen.dart';
-import '../widgets/profile_avatar.dart';
+import 'profile_screen.dart';
 
-const _navigationItems = <_NavigationItem>[
-  _NavigationItem(icon: Icons.home, label: 'Home'),
-  _NavigationItem(icon: Icons.people, label: 'Friends'),
-  _NavigationItem(icon: Icons.person, label: 'Profile'),
-  _NavigationItem(
-    icon: Icons.notifications,
-    label: 'Notifications',
-    route: '/Notification',
-  ),
-  _NavigationItem(icon: Icons.menu, label: 'Menu'),
-  _NavigationItem(icon: Icons.star, label: 'TestTest'),
-];
-
-class _NavigationItem {
-  const _NavigationItem({required this.icon, required this.label, this.route});
+class _NavItem {
+  const _NavItem(this.icon, this.label, [this.route]);
 
   final IconData icon;
   final String label;
   final String? route;
 }
+
+const _navItems = <_NavItem>[
+  _NavItem(Icons.home, 'Home'),
+  _NavItem(Icons.people, 'Friends'),
+  _NavItem(Icons.person, 'Profile'),
+  _NavItem(Icons.notifications, 'Notifications', '/notifications'),
+  _NavItem(Icons.menu, 'Menu'),
+];
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -38,37 +34,37 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int selectedIndex = 0;
-  File? _selectedProfileAvatar;
-  final ImagePicker _imagePicker = ImagePicker();
+  int _selectedIndex = 0;
+  File? _avatarFile;
+  final ImagePicker _picker = ImagePicker();
 
-  ImageProvider get _profileAvatarImage {
-    if (_selectedProfileAvatar != null) {
-      return FileImage(_selectedProfileAvatar!);
-    }
-    return const AssetImage('assets/icons/owl.jpg');
+  ImageProvider get _avatarImage {
+    final file = _avatarFile;
+
+    return file == null ? const AssetImage(DEFAULT_AVATAR) : FileImage(file);
   }
 
-  Future<void> _changeProfileAvatar() async {
+  Future<void> _changeAvatar() async {
     try {
-      final pickedImage = await _imagePicker.pickImage(
-        source: ImageSource.gallery,
-      );
-      if (!mounted || pickedImage == null) {
+      final picked = await _picker.pickImage(source: ImageSource.gallery);
+
+      if (!mounted || picked == null) {
         return;
       }
 
       setState(() {
-        _selectedProfileAvatar = File(pickedImage.path);
+        _avatarFile = File(picked.path);
       });
     } on PlatformException catch (error) {
       if (!mounted) {
         return;
       }
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Could not select a profile photo: ${error.message ?? error.code}',
+            'Could not select a profile photo: '
+            '${error.message ?? error.code}',
           ),
         ),
       );
@@ -78,51 +74,61 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: FB_BACKGROUND,
-      appBar: AppBar(
-        backgroundColor: FB_BACKGROUND,
-        elevation: 0,
-        title: Text(
-          selectedIndex == 0 ? APP_NAME : _navigationItems[selectedIndex].label,
-          style: TextStyle(
-            color: FB_PRIMARY,
-            fontSize: selectedIndex == 0 ? 30 : 22,
-            fontWeight: FontWeight.bold,
+      backgroundColor: FB_PRIMARY,
+      appBar: _selectedIndex == 2
+          ? null
+          : AppBar(
+              backgroundColor: FB_PRIMARY,
+              elevation: 0,
+              title: Text(
+                _selectedIndex == 0
+                    ? APP_NAME
+                    : _navItems[_selectedIndex].label,
+                style: TextStyle(
+                  color: FB_TEXT_PRIMARY,
+                  fontSize: _selectedIndex == 0 ? 30 : 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              actions: [Icons.add_circle, Icons.search, Icons.message]
+                  .map(
+                    (icon) => IconButton(
+                      onPressed: () {},
+                      icon: Icon(icon, color: FB_DARK_PRIMARY),
+                    ),
+                  )
+                  .toList(),
+            ),
+
+      body: switch (_selectedIndex) {
+        0 => _feed(),
+        2 => const ProfileScreen(),
+        _ => Center(
+          child: Text(
+            _navItems[_selectedIndex].label,
+            style: const TextStyle(color: FB_TEXT_PRIMARY),
           ),
         ),
-        actions: [
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.add_circle, color: FB_DARK_PRIMARY),
-          ),
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.search, color: FB_DARK_PRIMARY),
-          ),
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.message, color: FB_DARK_PRIMARY),
-          ),
-        ],
-      ),
-      body: _buildSelectedTab(),
+      },
+
       bottomNavigationBar: BottomNavigationBar(
-        currentIndex: selectedIndex,
-        selectedItemColor: FB_PRIMARY,
-        unselectedItemColor: Colors.grey,
+        backgroundColor: FB_PRIMARY,
+        currentIndex: _selectedIndex,
+        selectedItemColor: FB_LIGHT_PRIMARY,
+        unselectedItemColor: FB_TEXT_COLOR_WHITE,
         type: BottomNavigationBarType.fixed,
         onTap: (index) {
-          final route = _navigationItems[index].route;
+          final route = _navItems[index].route;
+
           if (route != null) {
             Navigator.pushNamed(context, route);
-            return;
+          } else {
+            setState(() {
+              _selectedIndex = index;
+            });
           }
-
-          setState(() {
-            selectedIndex = index;
-          });
         },
-        items: _navigationItems
+        items: _navItems
             .map(
               (item) => BottomNavigationBarItem(
                 icon: Icon(item.icon),
@@ -134,49 +140,46 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildSelectedTab() {
-    if (selectedIndex == 0) {
-      return Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-            child: Row(
-              children: [
-                ProfileAvatar(
-                  image: _profileAvatarImage,
-                  radius: 22.r,
-                  onTap: _changeProfileAvatar,
-                  showEditIndicator: true,
-                ),
-                SizedBox(width: 10.w),
-                Expanded(
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 15.w,
-                      vertical: 10.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade200,
-                      borderRadius: BorderRadius.circular(25.r),
-                    ),
-                    child: const Text('What\'s on your mind?'),
+  Widget _feed() {
+    return Column(
+      children: [
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+          child: Row(
+            children: [
+              ProfileAvatar(
+                image: _avatarImage,
+                radius: 22.r,
+                onTap: _changeAvatar,
+                showEditIndicator: true,
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 15.w,
+                    vertical: 10.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: FB_BACKGROUND,
+                    borderRadius: BorderRadius.circular(25.r),
+                  ),
+                  child: const Text(
+                    "What's on your mind?",
+                    style: TextStyle(color: FB_TEXT_PRIMARY),
                   ),
                 ),
-                IconButton(
-                  onPressed: () {},
-                  icon: const Icon(Icons.photo_library, color: FB_DARK_PRIMARY),
-                ),
-              ],
-            ),
+              ),
+              IconButton(
+                onPressed: () {},
+                icon: const Icon(Icons.photo_library, color: FB_DARK_PRIMARY),
+              ),
+            ],
           ),
-          const Divider(height: 1),
-          Expanded(
-            child: NewsFeedScreen(currentUserAvatar: _profileAvatarImage),
-          ),
-        ],
-      );
-    }
-
-    return Center(child: Text(_navigationItems[selectedIndex].label));
+        ),
+        const Divider(height: 1, color: FB_SECONDARY),
+        Expanded(child: NewsFeedScreen(currentUserAvatar: _avatarImage)),
+      ],
+    );
   }
 }
